@@ -1,0 +1,16 @@
+fastapi
+uvicorn
+sqlalchemy
+asyncpg
+pgvector
+redis
+google-generativeai
+yfinance
+pydantic
+tavily-python
+sentence-transformers
+requests
+beautifulsoup4
+feedparser
+psutil
+python-dotenv

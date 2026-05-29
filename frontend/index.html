@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jarvis Control Center HUD</title>
+    <!-- Modern typography from Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050811;
+            --panel-bg: rgba(10, 20, 40, 0.4);
+            --cyan-glow: #00f0ff;
+            --blue-glow: #0077ff;
+            --alert-glow: #ff5500;
+            --green-glow: #00ff66;
+            --border-color: rgba(0, 240, 255, 0.25);
+            --text-color: #e2f0ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(0, 119, 255, 0.15) 0%, transparent 60%),
+                linear-gradient(rgba(18, 30, 60, 0.2) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(18, 30, 60, 0.2) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            color: var(--text-color);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 500;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 15px 30px;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(5, 10, 25, 0.6);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(8px);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            letter-spacing: 2px;
+            color: var(--cyan-glow);
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--cyan-glow);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--cyan-glow);
+            animation: pulse-light 1.5s infinite alternate;
+        }
+
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+            padding: 20px;
+            height: calc(100vh - 70px);
+            overflow: hidden;
+        }
+
+        /* Responsive Layout for mobile */
+        @media (max-width: 900px) {
+            main {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+                overflow-y: auto;
+            }
+            .sidebar {
+                max-height: 350px;
+            }
+        }
+
+        .console-container {
+            display: flex;
+            flex-direction: column;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+        }
+
+        .chat-log {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            font-size: 16px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 8px;
+            line-height: 1.4;
+            letter-spacing: 0.5px;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: rgba(0, 119, 255, 0.25);
+            border-left: 3px solid var(--blue-glow);
+            box-shadow: 0 0 10px rgba(0, 119, 255, 0.15);
+        }
+
+        .message.jarvis {
+            align-self: flex-start;
+            background: rgba(0, 240, 255, 0.15);
+            border-left: 3px solid var(--cyan-glow);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.1);
+        }
+
+        .input-bar {
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            background: rgba(5, 10, 25, 0.6);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .text-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 12px 16px;
+            color: var(--text-color);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .text-input:focus {
+            border-color: var(--cyan-glow);
+            box-shadow: 0 0 8px rgba(0, 240, 255, 0.25);
+        }
+
+        .btn {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            padding: 12px 20px;
+            background: rgba(0, 240, 255, 0.15);
+            border: 1px solid var(--cyan-glow);
+            color: var(--cyan-glow);
+            border-radius: 6px;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            background: var(--cyan-glow);
+            color: var(--bg-color);
+            box-shadow: 0 0 15px var(--cyan-glow);
+        }
+
+        /* Arc Reactor Voice Pulsing Button */
+        .visualizer-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            margin-bottom: 20px;
+        }
+
+        .arc-reactor {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: 4px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .arc-reactor::before {
+            content: '';
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 2px dashed var(--cyan-glow);
+            animation: rotate-dashed 12s linear infinite;
+        }
+
+        .arc-core {
+            width: 60px;
+            height: 60px;
+            background-color: rgba(0, 240, 255, 0.2);
+            border-radius: 50%;
+            border: 3px solid var(--cyan-glow);
+            box-shadow: 0 0 15px var(--cyan-glow);
+            transition: all 0.3s;
+        }
+
+        /* Core Arc Colors based on state */
+        .arc-reactor.idle .arc-core {
+            background-color: rgba(0, 240, 255, 0.2);
+            border-color: var(--cyan-glow);
+            box-shadow: 0 0 15px var(--cyan-glow);
+        }
+
+        .arc-reactor.listening .arc-core {
+            background-color: rgba(0, 255, 102, 0.3);
+            border-color: var(--green-glow);
+            box-shadow: 0 0 25px var(--green-glow);
+            animation: pulse-core 1s infinite alternate;
+        }
+
+        .arc-reactor.executing .arc-core {
+            background-color: rgba(0, 119, 255, 0.3);
+            border-color: var(--blue-glow);
+            box-shadow: 0 0 25px var(--blue-glow);
+            animation: pulse-core 0.5s infinite alternate;
+        }
+
+        .arc-reactor.waiting .arc-core {
+            background-color: rgba(255, 85, 0, 0.3);
+            border-color: var(--alert-glow);
+            box-shadow: 0 0 25px var(--alert-glow);
+            animation: pulse-core 0.8s infinite alternate;
+        }
+
+        .visualizer-label {
+            margin-top: 15px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            letter-spacing: 1px;
+            color: var(--cyan-glow);
+        }
+
+        /* Diagnostics & Monitoring Panel */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .hud-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            backdrop-filter: blur(12px);
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .hud-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            color: var(--cyan-glow);
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(0, 240, 255, 0.15);
+            padding-bottom: 8px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+
+        .stat-value {
+            color: var(--cyan-glow);
+            font-weight: 700;
+        }
+
+        /* Safety Confirmation Modal Layer */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(5, 8, 17, 0.85);
+            backdrop-filter: blur(15px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: rgba(10, 20, 40, 0.95);
+            border: 2px solid var(--alert-glow);
+            box-shadow: 0 0 35px var(--alert-glow);
+            border-radius: 12px;
+            width: 500px;
+            max-width: 90%;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .modal-header {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            color: var(--alert-glow);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-message {
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .bypass-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+        }
+
+        .btn-confirm {
+            border-color: var(--alert-glow);
+            color: var(--alert-glow);
+            background: rgba(255, 85, 0, 0.1);
+        }
+
+        .btn-confirm:hover {
+            background: var(--alert-glow);
+            color: white;
+            box-shadow: 0 0 15px var(--alert-glow);
+        }
+
+        .btn-cancel {
+            border-color: rgba(255, 255, 255, 0.3);
+            color: rgba(255, 255, 255, 0.7);
+            background: transparent;
+        }
+
+        .btn-cancel:hover {
+            border-color: white;
+            color: white;
+        }
+
+        /* Animations */
+        @keyframes pulse-light {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes rotate-dashed {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse-core {
+            0% { transform: scale(0.95); }
+            100% { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><div class="pulse-dot"></div> Jarvis System Core</h1>
+        <div id="connection-status" style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--cyan-glow);">Connecting...</div>
+    </header>
+
+    <main>
+        <!-- Chat Console Log -->
+        <div class="console-container">
+            <div class="chat-log" id="chat-log">
+                <div class="message jarvis">System core active. I am loaded in local PC deployment. Awaiting your instructions, Arvind.</div>
+            </div>
+            <div class="input-bar">
+                <input type="text" id="text-input" class="text-input" placeholder="Enter command or tap reactor core to speak...">
+                <button id="send-btn" class="btn">Send</button>
+            </div>
+        </div>
+
+        <!-- Sidebar Diagnostics HUD & Visualizer Reactor Core -->
+        <div class="sidebar">
+            <div class="visualizer-container">
+                <div class="arc-reactor idle" id="reactor-core">
+                    <div class="arc-core"></div>
+                </div>
+                <div class="visualizer-label" id="reactor-label">REACTOR CORE: IDLE</div>
+            </div>
+
+            <div class="hud-panel">
+                <div class="hud-title">Diagnostics Monitor</div>
+                <div class="stat-row">
+                    <span>Orchestrator State:</span>
+                    <span id="state-val" class="stat-value">IDLE</span>
+                </div>
+                <div class="stat-row">
+                    <span>Input Tokens:</span>
+                    <span id="input-tokens" class="stat-value">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Output Tokens:</span>
+                    <span id="output-tokens" class="stat-value">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Estimated Cost:</span>
+                    <span id="cost-val" class="stat-value">₹0.00</span>
+                </div>
+                <div class="stat-row">
+                    <span>Active Session:</span>
+                    <span id="session-val" class="stat-value">Local_User</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Permission Warning Overlay Modal -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal">
+            <div class="modal-header">⚠️ Tier 3 Security Approval Needed</div>
+            <div class="modal-message" id="confirm-message">Jarvis requested permission to run a system command.</div>
+            <div class="bypass-container">
+                <input type="checkbox" id="always-allow-check">
+                <label for="always-allow-check">Always allow this specific system command without verification.</label>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" id="deny-btn">Deny</button>
+                <button class="btn btn-confirm" id="approve-btn">Approve</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const session_id = "Session_" + Math.random().toString(36).substring(2, 8).toUpperCase();
+        document.getElementById("session-val").innerText = session_id;
+
+        // WebSocket and APIs URLs based on current host (supports mobile Wi-Fi connection)
+        const host = window.location.host;
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const wsUrl = `${protocol}//${host}/ws/chat/${session_id}`;
+        
+        let ws;
+        let isListening = false;
+        let recognition;
+        let speechSynth = window.speechSynthesis;
+        let voiceResponseEnabled = true;
+
+        // Setup Speech Recognition
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-IN';
+
+            recognition.onstart = () => {
+                isListening = true;
+                setReactorState("listening", "LISTENING...");
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById("text-input").value = transcript;
+                sendMessage(transcript);
+            };
+
+            recognition.onerror = (e) => {
+                console.error("Speech recognition error:", e);
+                setReactorState("idle", "REACTOR CORE: IDLE");
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                setReactorState("idle", "REACTOR CORE: IDLE");
+            };
+        } else {
+            console.warn("Speech recognition is not supported in this browser.");
+        }
+
+        // Initialize WebSockets
+        function connectWebSocket() {
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                document.getElementById("connection-status").innerText = "CONNECTED";
+                document.getElementById("connection-status").style.color = "var(--green-glow)";
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                if (data.type === "state") {
+                    updateAgentState(data.state);
+                    
+                    if (data.state === "WAITING_CONFIRMATION") {
+                        triggerApprovalModal(data.token, data.message);
+                    }
+                } else if (data.type === "response") {
+                    appendMessage("jarvis", data.output);
+                    if (voiceResponseEnabled) {
+                        speakText(data.output);
+                    }
+                    fetchDiagnostics();
+                } else if (data.type === "error") {
+                    appendMessage("jarvis", "SYSTEM ERROR: " + data.error);
+                }
+            };
+
+            ws.onclose = () => {
+                document.getElementById("connection-status").innerText = "DISCONNECTED";
+                document.getElementById("connection-status").style.color = "var(--alert-glow)";
+                setTimeout(connectWebSocket, 3000); // Reconnect loop
+            };
+        }
+
+        function speakText(text) {
+            if (!speechSynth) return;
+            // Cancel current speaking
+            speechSynth.cancel();
+            
+            // Strip markdown text parameters before voice synthesis
+            const cleanText = text.replace(/[*_#`\-]/g, "").trim();
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            
+            // Choose a clean English voice if available
+            const voices = speechSynth.getVoices();
+            const engVoice = voices.find(v => v.lang.startsWith("en-US") || v.lang.startsWith("en-GB"));
+            if (engVoice) {
+                utterance.voice = engVoice;
+            }
+            speechSynth.speak(utterance);
+        }
+
+        function setReactorState(stateClass, label) {
+            const reactor = document.getElementById("reactor-core");
+            reactor.className = "arc-reactor " + stateClass;
+            document.getElementById("reactor-label").innerText = label;
+        }
+
+        function updateAgentState(state) {
+            document.getElementById("state-val").innerText = state;
+            
+            if (state === "IDLE") {
+                setReactorState("idle", "REACTOR CORE: IDLE");
+            } else if (state === "PLANNING" || state === "EXECUTING") {
+                setReactorState("executing", "PROCESSING...");
+            } else if (state === "WAITING_CONFIRMATION") {
+                setReactorState("waiting", "WAITING APPROVAL");
+            }
+        }
+
+        function appendMessage(sender, text) {
+            const chatLog = document.getElementById("chat-log");
+            const msgNode = document.createElement("div");
+            msgNode.className = "message " + sender;
+            msgNode.innerText = text;
+            chatLog.appendChild(msgNode);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        function sendMessage(text) {
+            if (!text.trim() || ws.readyState !== WebSocket.OPEN) return;
+            appendMessage("user", text);
+            ws.send(JSON.stringify({ "message": text }));
+            document.getElementById("text-input").value = "";
+        }
+
+        // Diagnostic Metrics Poll API
+        async function fetchDiagnostics() {
+            try {
+                const response = await fetch("/api/diagnostics");
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById("input-tokens").innerText = data.tokens.input_tokens;
+                    document.getElementById("output-tokens").innerText = data.tokens.output_tokens;
+                    document.getElementById("cost-val").innerText = "₹" + data.tokens.estimated_cost_inr.toFixed(2);
+                }
+            } catch (e) {
+                console.error("Diagnostics fetch error:", e);
+            }
+        }
+
+        // Approval Gating handler
+        let activeToken = null;
+        function triggerApprovalModal(token, message) {
+            activeToken = token;
+            document.getElementById("confirm-message").innerText = message;
+            document.getElementById("confirm-modal").classList.add("active");
+        }
+
+        async function submitApproval(approved) {
+            const alwaysAllow = document.getElementById("always-allow-check").checked;
+            document.getElementById("confirm-modal").classList.remove("active");
+            
+            if (!activeToken) return;
+
+            try {
+                const res = await fetch("/api/confirm", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({
+                        token: activeToken,
+                        approve: approved,
+                        always_allow: alwaysAllow
+                    })
+                });
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.status === "success") {
+                        appendMessage("jarvis", `Action executed. Response: ${JSON.stringify(data.output)}`);
+                        if (voiceResponseEnabled) {
+                            speakText("Action executed successfully.");
+                        }
+                    } else {
+                        appendMessage("jarvis", "Action Denied / Aborted.");
+                    }
+                }
+            } catch (e) {
+                console.error("Action confirmation submission failed:", e);
+            } finally {
+                activeToken = null;
+                document.getElementById("always-allow-check").checked = false;
+                updateAgentState("IDLE");
+            }
+        }
+
+        // Element events
+        document.getElementById("send-btn").onclick = () => {
+            const val = document.getElementById("text-input").value;
+            sendMessage(val);
+        };
+
+        document.getElementById("text-input").onkeypress = (e) => {
+            if (e.key === "Enter") {
+                const val = document.getElementById("text-input").value;
+                sendMessage(val);
+            }
+        };
+
+        document.getElementById("reactor-core").onclick = () => {
+            if (isListening) {
+                recognition.stop();
+            } else if (recognition) {
+                recognition.start();
+            }
+        };
+
+        document.getElementById("approve-btn").onclick = () => submitApproval(true);
+        document.getElementById("deny-btn").onclick = () => submitApproval(false);
+
+        // Run Connection
+        connectWebSocket();
+        // Load voices cache
+        if (speechSynth) {
+            speechSynth.getVoices();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# Python caches and compiles
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Local databases and caches
+*.db
+*.sqlite
+*.sqlite3
+postgres-data/
+redis-data/
+
+# Environments, configuration, and secrets
+.env
+.env.*
+secrets.json
+credentials.json
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# OS generated files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
